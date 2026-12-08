@@ -1,0 +1,1660 @@
+import React, { useState, useEffect, useRef } from "react";
+import { Html5Qrcode } from "html5-qrcode";
+import "./App.css";
+
+const translations = {
+  English: {
+    home: "Home",
+    beekeeper: "Beekeeper",
+    consumer: "Consumer",
+    verify: "Verify Honey",
+    dashboard: "Dashboard",
+    report: "Report Product",
+    reviews: "Reviews",
+    how: "How It Works",
+    title: "Pure Honey. Complete Transparency.",
+    subtitle: "From the hive to your home, every drop tells a story.",
+    explore: "Explore Honey Chain",
+    verifyTitle: "Verify Your Honey",
+    verifyText: "Enter your honey batch ID to discover its complete journey.",
+    batch: "Enter Batch ID",
+    verifyBtn: "Verify Batch",
+    scan: "Scan QR Code",
+    login: "Consumer Login",
+    email: "Email Address",
+    password: "Password",
+    logout: "Logout",
+    history: "Verification History",
+    loginHistory: "Login History",
+    temperature: "Temperature",
+    humidity: "Humidity",
+    weight: "Hive Weight",
+    quality: "Honey Quality",
+    reportTitle: "Report a Product",
+    reportText: "Help us maintain honey quality and product transparency.",
+    submit: "Submit Report",
+    reviewTitle: "Rate Your Honey",
+    reviewText: "Share your experience with other consumers.",
+    review: "Write your review",
+    submitReview: "Submit Review",
+    steps: "How to Use Honey Chain",
+    beekeeperTitle: "Beekeeper Dashboard",
+    features: "Key Features",
+    impact: "Impact",
+    yield: "Increase in honey yield",
+    colony: "Reduction in colony losses",
+    welcome: "Welcome to your dashboard",
+    noHistory: "No verification history yet.",
+    register: "Create Account",
+    name: "Full Name"
+  },
+
+  Hindi: {
+    home: "होम",
+    beekeeper: "मधुमक्खी पालक",
+    consumer: "उपभोक्ता",
+    verify: "शहद सत्यापित करें",
+    dashboard: "डैशबोर्ड",
+    report: "उत्पाद की शिकायत",
+    reviews: "समीक्षाएं",
+    how: "कैसे उपयोग करें",
+    title: "शुद्ध शहद। पूरी पारदर्शिता।",
+    subtitle: "मधुमक्खी के छत्ते से आपके घर तक, हर बूंद की अपनी कहानी है।",
+    explore: "हनी चेन देखें",
+    verifyTitle: "अपने शहद को सत्यापित करें",
+    verifyText: "पूरी जानकारी जानने के लिए बैच आईडी दर्ज करें।",
+    batch: "बैच आईडी दर्ज करें",
+    verifyBtn: "बैच सत्यापित करें",
+    scan: "QR कोड स्कैन करें",
+    login: "उपभोक्ता लॉगिन",
+    email: "ईमेल पता",
+    password: "पासवर्ड",
+    logout: "लॉग आउट",
+    history: "सत्यापन इतिहास",
+    loginHistory: "लॉगिन इतिहास",
+    temperature: "तापमान",
+    humidity: "नमी",
+    weight: "छत्ते का वजन",
+    quality: "शहद की गुणवत्ता",
+    reportTitle: "उत्पाद की शिकायत करें",
+    reportText: "शहद की गुणवत्ता बनाए रखने में हमारी मदद करें।",
+    submit: "शिकायत भेजें",
+    reviewTitle: "अपने शहद को रेट करें",
+    reviewText: "अन्य उपभोक्ताओं के साथ अपना अनुभव साझा करें।",
+    review: "अपनी समीक्षा लिखें",
+    submitReview: "समीक्षा भेजें",
+    steps: "हनी चेन का उपयोग कैसे करें",
+    beekeeperTitle: "मधुमक्खी पालक डैशबोर्ड",
+    features: "मुख्य विशेषताएं",
+    impact: "प्रभाव",
+    yield: "शहद उत्पादन में वृद्धि",
+    colony: "मधुमक्खी कॉलोनी के नुकसान में कमी",
+    welcome: "आपके डैशबोर्ड में आपका स्वागत है",
+    noHistory: "अभी तक कोई सत्यापन इतिहास नहीं है।",
+    register: "खाता बनाएं",
+    name: "पूरा नाम"
+  }
+};
+
+const batchData = {
+  "HNY-2026-001": {
+    name: "Organic Forest Honey",
+    origin: "Western Ghats, India",
+    beekeeper: "Green Valley Apiary",
+    date: "24 November 2026",
+    status: "Verified",
+    temperature: 34,
+    humidity: 58,
+    weight: 42,
+    purity: 98,
+    quality: "Excellent",
+    moisture: 17.5,
+    timeline: [
+      "Honey collection",
+      "Quality inspection",
+      "Processing",
+      "Packaging",
+      "Ready for delivery"
+    ]
+  },
+
+  "HNY-2026-002": {
+    name: "Wildflower Honey",
+    origin: "Maharashtra, India",
+    beekeeper: "Nature Bee Farms",
+    date: "20 November 2026",
+    status: "Verified",
+    temperature: 32,
+    humidity: 55,
+    weight: 38,
+    purity: 96,
+    quality: "Excellent",
+    moisture: 18,
+    timeline: [
+      "Honey collection",
+      "Quality inspection",
+      "Processing",
+      "Packaging",
+      "Ready for delivery"
+    ]
+  }
+};
+
+function App() {
+
+  const [language, setLanguage] = useState("English");
+  const [dark, setDark] = useState(false);
+  const [page, setPage] = useState("home");
+
+  const [user, setUser] = useState(
+    JSON.parse(localStorage.getItem("honeyUser")) || null
+  );
+
+  const [batchId, setBatchId] = useState("");
+  const [verified, setVerified] = useState(null);
+  const [error, setError] = useState("");
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [fullName, setFullName] = useState("");
+
+  const [registerMode, setRegisterMode] = useState(false);
+
+  const [loginHistory, setLoginHistory] = useState(
+    JSON.parse(localStorage.getItem("loginHistory")) || []
+  );
+
+  const [verificationHistory, setVerificationHistory] = useState(
+    JSON.parse(localStorage.getItem("verificationHistory")) || []
+  );
+
+  const [rating, setRating] = useState(0);
+  const [reviewText, setReviewText] = useState("");
+
+  const [reviews, setReviews] = useState(
+    JSON.parse(localStorage.getItem("honeyReviews")) || []
+  );
+
+  const [reportType, setReportType] = useState("");
+  const [reportDescription, setReportDescription] = useState("");
+
+  const [reports, setReports] = useState(
+    JSON.parse(localStorage.getItem("honeyReports")) || []
+  );
+
+  const [scanning, setScanning] = useState(false);
+
+  const scannerRef = useRef(null);
+
+  const t = translations[language];
+
+  useEffect(() => {
+    document.body.className = dark ? "dark-mode" : "light-mode";
+  }, [dark]);
+
+  useEffect(() => {
+    localStorage.setItem("loginHistory", JSON.stringify(loginHistory));
+  }, [loginHistory]);
+
+  useEffect(() => {
+    localStorage.setItem(
+      "verificationHistory",
+      JSON.stringify(verificationHistory)
+    );
+  }, [verificationHistory]);
+
+  useEffect(() => {
+    localStorage.setItem("honeyReviews", JSON.stringify(reviews));
+  }, [reviews]);
+
+  useEffect(() => {
+    localStorage.setItem("honeyReports", JSON.stringify(reports));
+  }, [reports]);
+
+  const navigate = (section) => {
+    setPage(section);
+    setVerified(null);
+    setError("");
+    stopScanner();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  // LOGIN / REGISTER
+
+  const handleLogin = (e) => {
+    e.preventDefault();
+
+    if (!email || !password) {
+      alert("Please enter your email and password.");
+      return;
+    }
+
+    const account = {
+      name: registerMode
+        ? fullName
+        : email.split("@")[0],
+      email
+    };
+
+    if (registerMode && !fullName.trim()) {
+      alert("Please enter your full name.");
+      return;
+    }
+
+    setUser(account);
+
+    localStorage.setItem("honeyUser", JSON.stringify(account));
+
+    const newEntry = {
+      date: new Date().toLocaleString(),
+      email
+    };
+
+    setLoginHistory(prev => [newEntry, ...prev]);
+
+    setPage("dashboard");
+
+    setEmail("");
+    setPassword("");
+    setFullName("");
+  };
+
+  const logout = () => {
+    setUser(null);
+    localStorage.removeItem("honeyUser");
+    setPage("home");
+  };
+
+  // VERIFY BATCH
+
+  const verifyBatch = (id = batchId) => {
+
+    const cleanedId = id.trim().toUpperCase();
+
+    if (!cleanedId) {
+      setError("Please enter a batch ID.");
+      return;
+    }
+
+    const data = batchData[cleanedId];
+
+    if (!data) {
+      setVerified(null);
+      setError("Batch not found. Please check your batch ID.");
+      return;
+    }
+
+    setBatchId(cleanedId);
+    setVerified(data);
+    setError("");
+
+    const entry = {
+      id: cleanedId,
+      name: data.name,
+      date: new Date().toLocaleString(),
+      status: "Verified"
+    };
+
+    setVerificationHistory(prev => {
+      if (prev.some(item => item.id === cleanedId)) {
+        return prev;
+      }
+
+      return [entry, ...prev];
+    });
+  };
+
+  // QR SCANNER
+
+  const startScanner = async () => {
+
+    setScanning(true);
+
+    setTimeout(async () => {
+
+      try {
+
+        const scanner = new Html5Qrcode("qr-reader");
+
+        scannerRef.current = scanner;
+
+        await scanner.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 220, height: 220 } },
+
+          (decodedText) => {
+
+            const id = decodedText.includes("HNY-")
+              ? decodedText.match(/HNY-[A-Z0-9-]+/i)?.[0]
+              : decodedText;
+
+            stopScanner();
+            setBatchId(id || decodedText);
+            verifyBatch(id || decodedText);
+
+          },
+
+          () => {}
+        );
+
+      } catch (err) {
+
+        alert(
+          "Unable to access camera. Please allow camera permission or enter the batch ID manually."
+        );
+
+        setScanning(false);
+
+      }
+
+    }, 200);
+  };
+
+  const stopScanner = async () => {
+
+    if (scannerRef.current) {
+
+      try {
+
+        if (scannerRef.current.isScanning) {
+          await scannerRef.current.stop();
+        }
+
+        await scannerRef.current.clear();
+
+      } catch (e) {}
+
+      scannerRef.current = null;
+    }
+
+    setScanning(false);
+  };
+
+  // REVIEWS
+
+  const submitReview = (e) => {
+
+    e.preventDefault();
+
+    if (!user) {
+      alert("Please login to submit a review.");
+      navigate("login");
+      return;
+    }
+
+    if (!rating || !reviewText.trim()) {
+      alert("Please select a rating and write a review.");
+      return;
+    }
+
+    setReviews(prev => [
+      {
+        name: user.name,
+        rating,
+        text: reviewText,
+        date: new Date().toLocaleDateString()
+      },
+      ...prev
+    ]);
+
+    setRating(0);
+    setReviewText("");
+
+    alert("Thank you for your review!");
+  };
+
+  // REPORT PRODUCT
+
+  const submitReport = (e) => {
+
+    e.preventDefault();
+
+    if (!user) {
+      alert("Please login before reporting a product.");
+      navigate("login");
+      return;
+    }
+
+    if (!reportType || !reportDescription.trim()) {
+      alert("Please fill in all report details.");
+      return;
+    }
+
+    setReports(prev => [
+      {
+        name: user.name,
+        type: reportType,
+        description: reportDescription,
+        date: new Date().toLocaleString()
+      },
+      ...prev
+    ]);
+
+    setReportType("");
+    setReportDescription("");
+
+    alert("Your product report has been submitted.");
+  };
+
+  return (
+
+    <div className="app">
+
+      {/* NAVBAR */}
+
+      <nav className="navbar">
+
+        <div className="logo" onClick={() => navigate("home")}>
+          <span className="logo-icon">✦</span>
+          HONEY<span>CHAIN</span>
+        </div>
+
+        <div className="nav-links">
+
+          {[
+            ["home", t.home],
+            ["beekeeper", t.beekeeper],
+            ["consumer", t.consumer],
+            ["verify", t.verify],
+            ["how", t.how]
+          ].map(([id, label]) => (
+
+            <button
+              key={id}
+              className={page === id ? "active" : ""}
+              onClick={() => navigate(id)}
+            >
+              {label}
+            </button>
+
+          ))}
+
+        </div>
+
+        <div className="nav-actions">
+
+          <button
+            className="theme-btn"
+            onClick={() => setDark(!dark)}
+            title="Change theme"
+          >
+            {dark ? "☀" : "☾"}
+          </button>
+
+          <select
+            value={language}
+            onChange={(e) => setLanguage(e.target.value)}
+          >
+            <option value="English">EN</option>
+            <option value="Hindi">हिंदी</option>
+          </select>
+
+          {user ? (
+
+            <button
+              className="login-btn"
+              onClick={() => navigate("dashboard")}
+            >
+              {t.dashboard}
+            </button>
+
+          ) : (
+
+            <button
+              className="login-btn"
+              onClick={() => navigate("login")}
+            >
+              {t.login}
+            </button>
+
+          )}
+
+        </div>
+
+      </nav>
+
+      {/* HOME */}
+
+      {page === "home" && (
+
+        <>
+
+          <section className="hero">
+
+            <div className="hero-content">
+
+              <span className="eyebrow">
+                TRUST • TECHNOLOGY • TRANSPARENCY
+              </span>
+
+              <h1>
+                Pure Honey.
+                <br />
+                <span>Complete Transparency.</span>
+              </h1>
+
+              <p>
+                {t.subtitle}
+                <br />
+                Discover the complete journey of your honey
+                through smart monitoring and blockchain-based
+                traceability.
+              </p>
+
+              <div className="hero-buttons">
+
+                <button
+                  className="primary-btn"
+                  onClick={() => navigate("verify")}
+                >
+                  {t.verify} →
+                </button>
+
+                <button
+                  className="secondary-btn"
+                  onClick={() => navigate("how")}
+                >
+                  {t.explore}
+                </button>
+
+              </div>
+
+              <div className="hero-stats">
+
+                <div>
+                  <h3>100%</h3>
+                  <p>Traceability</p>
+                </div>
+
+                <div>
+                  <h3>24/7</h3>
+                  <p>Hive Monitoring</p>
+                </div>
+
+                <div>
+                  <h3>QR</h3>
+                  <p>Easy Verification</p>
+                </div>
+
+              </div>
+
+            </div>
+
+            <div className="hero-visual">
+
+              <div className="honey-circle">
+
+                <div className="honey-inner">
+                  <span>PURE</span>
+                  <h2>HONEY</h2>
+                  <p>From Hive to Home</p>
+                  <div className="honey-line"></div>
+                  <small>AUTHENTIC • TRACEABLE • NATURAL</small>
+                </div>
+
+              </div>
+
+              <div className="floating-card">
+                <span>✓</span>
+                Verified Honey
+                <small>Transparent journey</small>
+              </div>
+
+            </div>
+
+          </section>
+
+          <section className="section">
+
+            <div className="section-heading">
+              <span className="eyebrow">OUR ECOSYSTEM</span>
+              <h2>One Platform. Two Experiences.</h2>
+              <p>
+                Connecting beekeepers and consumers through
+                technology and transparency.
+              </p>
+            </div>
+
+            <div className="role-grid">
+
+              <div className="role-card">
+
+                <div className="role-icon">♧</div>
+
+                <h3>For Beekeepers</h3>
+
+                <p>
+                  Monitor your hives, manage your farms,
+                  track honey production and maintain
+                  digital records.
+                </p>
+
+                <button
+                  className="text-btn"
+                  onClick={() => navigate("beekeeper")}
+                >
+                  Explore Beekeeper Dashboard →
+                </button>
+
+              </div>
+
+              <div className="role-card">
+
+                <div className="role-icon">◇</div>
+
+                <h3>For Consumers</h3>
+
+                <p>
+                  Scan your honey jar, verify its origin,
+                  view quality reports and explore
+                  its complete journey.
+                </p>
+
+                <button
+                  className="text-btn"
+                  onClick={() => navigate("verify")}
+                >
+                  Verify Your Honey →
+                </button>
+
+              </div>
+
+            </div>
+
+          </section>
+
+          <section className="cta-section">
+
+            <h2>Know Your Honey. Trust Every Drop.</h2>
+
+            <p>
+              Your honey's journey deserves to be transparent.
+            </p>
+
+            <button
+              className="primary-btn"
+              onClick={() => navigate("verify")}
+            >
+              Verify a Batch →
+            </button>
+
+          </section>
+
+        </>
+
+      )}
+
+      {/* BEEKEEPER DASHBOARD */}
+
+      {page === "beekeeper" && (
+
+        <section className="section dashboard-section">
+
+          <div className="section-heading left-heading">
+
+            <span className="eyebrow">SMART FARM MANAGEMENT</span>
+
+            <h1>{t.beekeeperTitle}</h1>
+
+            <p>
+              Monitor your beehives, track colony health
+              and manage honey production.
+            </p>
+
+          </div>
+
+          <div className="beekeeper-banner">
+
+            <div>
+              <h2>Smart Monitoring & Farm Management</h2>
+              <p>
+                Technology-driven beekeeping for a healthier
+                and more productive hive.
+              </p>
+            </div>
+
+            <span className="bee-symbol">♧</span>
+
+          </div>
+
+          <h2 className="subheading">{t.features}</h2>
+
+          <div className="feature-grid">
+
+            <div className="feature-card">
+              <span>01</span>
+              <h3>Real-time Hive Monitoring</h3>
+              <p>
+                Monitor temperature, humidity and weight
+                through connected hive sensors.
+              </p>
+            </div>
+
+            <div className="feature-card">
+              <span>02</span>
+              <h3>Digital Hive Records</h3>
+              <p>
+                Maintain digital records and manage
+                multiple beehives and farms.
+              </p>
+            </div>
+
+            <div className="feature-card">
+              <span>03</span>
+              <h3>Disease Alerts & Health Tracking</h3>
+              <p>
+                Identify possible hive health issues
+                through monitoring and alerts.
+              </p>
+            </div>
+
+            <div className="feature-card">
+              <span>04</span>
+              <h3>Sustainable Beekeeping</h3>
+              <p>
+                Support sustainable practices and
+                improve beekeeping management.
+              </p>
+            </div>
+
+          </div>
+
+          <h2 className="subheading">Hive Monitoring</h2>
+
+          <div className="stats-grid">
+
+            <div className="stat-card">
+              <p>Temperature</p>
+              <h2>34°C</h2>
+              <small>Current hive reading</small>
+            </div>
+
+            <div className="stat-card">
+              <p>Humidity</p>
+              <h2>58%</h2>
+              <small>Current hive reading</small>
+            </div>
+
+            <div className="stat-card">
+              <p>Hive Weight</p>
+              <h2>42 kg</h2>
+              <small>Current hive reading</small>
+            </div>
+
+            <div className="stat-card">
+              <p>Colony Health</p>
+              <h2>Good</h2>
+              <small>Sample monitoring status</small>
+            </div>
+
+          </div>
+
+          <div className="impact-box">
+
+            <h2>{t.impact}</h2>
+
+            <div className="impact-grid">
+
+              <div>
+                <h1>15–30%</h1>
+                <p>{t.yield}</p>
+              </div>
+
+              <div>
+                <h1>~40%</h1>
+                <p>{t.colony}</p>
+              </div>
+
+            </div>
+
+            <small>
+              Projected impact figures from the project
+              presentation, not experimentally verified results.
+            </small>
+
+          </div>
+
+          <div className="note-box">
+            <strong>Important:</strong> The sensor values displayed
+            here are demonstration values. Real-time monitoring
+            requires integration with actual IoT sensors.
+          </div>
+
+        </section>
+
+      )}
+
+      {/* VERIFY HONEY */}
+
+      {page === "verify" && (
+
+        <section className="section verify-section">
+
+          <div className="section-heading">
+
+            <span className="eyebrow">HONEY AUTHENTICATION</span>
+
+            <h1>{t.verifyTitle}</h1>
+
+            <p>{t.verifyText}</p>
+
+          </div>
+
+          <div className="verify-container">
+
+            <div className="verify-card">
+
+              <h2>Enter Batch Details</h2>
+
+              <p>
+                Find the batch ID printed on your honey jar.
+              </p>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  verifyBatch();
+                }}
+              >
+
+                <label>{t.batch}</label>
+
+                <input
+                  type="text"
+                  placeholder="Example: HNY-2026-001"
+                  value={batchId}
+                  onChange={(e) => setBatchId(e.target.value)}
+                />
+
+                <button className="primary-btn full-btn">
+                  {t.verifyBtn}
+                </button>
+
+              </form>
+
+              <div className="divider">
+                <span>OR</span>
+              </div>
+
+              <button
+                className="secondary-btn full-btn"
+                onClick={scanning ? stopScanner : startScanner}
+              >
+                {scanning ? "Stop Scanner" : "▦ Scan QR Code"}
+              </button>
+
+              {scanning && (
+                <div id="qr-reader"></div>
+              )}
+
+              {error && (
+                <p className="error-message">{error}</p>
+              )}
+
+              <div className="demo-hint">
+                Try a sample batch ID:
+                <button
+                  onClick={() => {
+                    setBatchId("HNY-2026-001");
+                    verifyBatch("HNY-2026-001");
+                  }}
+                >
+                  HNY-2026-001
+                </button>
+              </div>
+
+            </div>
+
+          </div>
+
+          {/* VERIFIED RESULT */}
+
+          {verified && (
+
+            <div className="result-section">
+
+              <div className="verified-banner">
+                <span>✓</span>
+
+                <div>
+                  <h2>Honey Batch Successfully Verified</h2>
+                  <p>
+                    This batch was found in the demonstration
+                    traceability records.
+                  </p>
+                </div>
+              </div>
+
+              <div className="product-details">
+
+                <div>
+                  <small>PRODUCT NAME</small>
+                  <h3>{verified.name}</h3>
+                </div>
+
+                <div>
+                  <small>BATCH ID</small>
+                  <h3>{batchId}</h3>
+                </div>
+
+                <div>
+                  <small>ORIGIN</small>
+                  <h3>{verified.origin}</h3>
+                </div>
+
+                <div>
+                  <small>BEEKEEPER</small>
+                  <h3>{verified.beekeeper}</h3>
+                </div>
+
+                <div>
+                  <small>HARVEST DATE</small>
+                  <h3>{verified.date}</h3>
+                </div>
+
+                <div>
+                  <small>QUALITY STATUS</small>
+                  <h3 className="good-status">
+                    {verified.quality}
+                  </h3>
+                </div>
+
+              </div>
+
+              {/* GRAPHICAL INSIGHTS */}
+
+              <h2 className="subheading">
+                Honey Quality & Graphical Insights
+              </h2>
+
+              <div className="stats-grid">
+
+                <div className="stat-card">
+                  <p>{t.temperature}</p>
+                  <h2>{verified.temperature}°C</h2>
+                  <small>Recorded hive temperature</small>
+                </div>
+
+                <div className="stat-card">
+                  <p>{t.humidity}</p>
+                  <h2>{verified.humidity}%</h2>
+                  <small>Recorded humidity</small>
+                </div>
+
+                <div className="stat-card">
+                  <p>{t.weight}</p>
+                  <h2>{verified.weight} kg</h2>
+                  <small>Recorded hive weight</small>
+                </div>
+
+                <div className="stat-card">
+                  <p>Purity Index</p>
+                  <h2>{verified.purity}%</h2>
+                  <small>Sample quality indicator</small>
+                </div>
+
+              </div>
+
+              <div className="chart-card">
+
+                <h3>Honey Quality Analysis</h3>
+
+                <p>
+                  Visual representation of the recorded
+                  batch parameters.
+                </p>
+
+                <div className="chart">
+
+                  {[
+                    {
+                      label: "Temperature",
+                      value: verified.temperature,
+                      max: 50,
+                      unit: "°C"
+                    },
+                    {
+                      label: "Humidity",
+                      value: verified.humidity,
+                      max: 100,
+                      unit: "%"
+                    },
+                    {
+                      label: "Weight",
+                      value: verified.weight,
+                      max: 60,
+                      unit: "kg"
+                    },
+                    {
+                      label: "Purity",
+                      value: verified.purity,
+                      max: 100,
+                      unit: "%"
+                    }
+                  ].map((item) => (
+
+                    <div className="chart-row" key={item.label}>
+
+                      <div className="chart-label">
+                        <span>{item.label}</span>
+                        <strong>
+                          {item.value}{item.unit}
+                        </strong>
+                      </div>
+
+                      <div className="chart-track">
+
+                        <div
+                          className="chart-fill"
+                          style={{
+                            width: `${item.value / item.max * 100}%`
+                          }}
+                        />
+
+                      </div>
+
+                    </div>
+
+                  ))}
+
+                </div>
+
+                <div className="quality-footer">
+                  <div>
+                    <small>Moisture Content</small>
+                    <h3>{verified.moisture}%</h3>
+                  </div>
+
+                  <div>
+                    <small>Quality Assessment</small>
+                    <h3>{verified.quality}</h3>
+                  </div>
+                </div>
+
+              </div>
+
+              {/* BLOCKCHAIN JOURNEY */}
+
+              <div className="chart-card">
+
+                <h3>Honey Journey & Traceability</h3>
+
+                <div className="timeline">
+
+                  {verified.timeline.map((step, index) => (
+
+                    <div className="timeline-item" key={step}>
+
+                      <div className="timeline-dot">
+                        ✓
+                      </div>
+
+                      <div>
+                        <h4>{step}</h4>
+                        <small>
+                          Stage {index + 1} completed
+                        </small>
+                      </div>
+
+                    </div>
+
+                  ))}
+
+                </div>
+
+              </div>
+
+              <div className="note-box">
+                The above batch records and quality readings
+                are sample demonstration data. Actual laboratory
+                testing and blockchain integration are required
+                for real product authentication.
+              </div>
+
+            </div>
+
+          )}
+
+        </section>
+
+      )}
+
+      {/* CONSUMER LOGIN */}
+
+      {page === "login" && (
+
+        <section className="section login-section">
+
+          <div className="login-card">
+
+            <div className="login-icon">◇</div>
+
+            <h1>
+              {registerMode ? t.register : t.login}
+            </h1>
+
+            <p>
+              Access your personal Honey Chain dashboard.
+            </p>
+
+            <form onSubmit={handleLogin}>
+
+              {registerMode && (
+
+                <>
+                  <label>{t.name}</label>
+
+                  <input
+                    type="text"
+                    placeholder="Enter your name"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                  />
+                </>
+
+              )}
+
+              <label>{t.email}</label>
+
+              <input
+                type="email"
+                placeholder="Enter your email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+
+              <label>{t.password}</label>
+
+              <input
+                type="password"
+                placeholder="Enter your password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+
+              <button className="primary-btn full-btn">
+                {registerMode ? t.register : t.login}
+              </button>
+
+            </form>
+
+            <p className="switch-login">
+              {registerMode
+                ? "Already have an account?"
+                : "New to Honey Chain?"}
+
+              <button
+                onClick={() => setRegisterMode(!registerMode)}
+              >
+                {registerMode ? " Login" : " Create Account"}
+              </button>
+
+            </p>
+
+            <small className="demo-hint">
+              Demonstration login: enter any valid email
+              and password.
+            </small>
+
+          </div>
+
+        </section>
+
+      )}
+
+      {/* CONSUMER DASHBOARD */}
+
+      {page === "dashboard" && (
+
+        <section className="section dashboard-section">
+
+          {!user ? (
+
+            <div className="login-prompt">
+
+              <h2>Login to Access Your Dashboard</h2>
+
+              <p>
+                Create your consumer account to view your
+                verification and login history.
+              </p>
+
+              <button
+                className="primary-btn"
+                onClick={() => navigate("login")}
+              >
+                Login Now
+              </button>
+
+            </div>
+
+          ) : (
+
+            <>
+
+              <div className="dashboard-welcome">
+
+                <div>
+                  <span className="eyebrow">
+                    PERSONAL CONSUMER SPACE
+                  </span>
+
+                  <h1>
+                    Hello, {user.name}!
+                  </h1>
+
+                  <p>{t.welcome}</p>
+                </div>
+
+                <button
+                  className="secondary-btn"
+                  onClick={logout}
+                >
+                  {t.logout}
+                </button>
+
+              </div>
+
+              <div className="stats-grid">
+
+                <div className="stat-card">
+                  <p>Total Verified Batches</p>
+                  <h2>{verificationHistory.length}</h2>
+                </div>
+
+                <div className="stat-card">
+                  <p>Login Sessions</p>
+                  <h2>{loginHistory.length}</h2>
+                </div>
+
+                <div className="stat-card">
+                  <p>Reviews Submitted</p>
+                  <h2>
+                    {reviews.filter(r => r.name === user.name).length}
+                  </h2>
+                </div>
+
+              </div>
+
+              <div className="history-grid">
+
+                <div className="history-card">
+
+                  <h2>{t.history}</h2>
+
+                  {verificationHistory.length === 0 ? (
+
+                    <p>{t.noHistory}</p>
+
+                  ) : (
+
+                    verificationHistory.map((item, index) => (
+
+                      <div className="history-item" key={index}>
+
+                        <div>
+                          <h4>{item.name}</h4>
+                          <small>{item.id}</small>
+                          <small>{item.date}</small>
+                        </div>
+
+                        <span className="good-status">
+                          ✓ Verified
+                        </span>
+
+                      </div>
+
+                    ))
+
+                  )}
+
+                  <button
+                    className="text-btn"
+                    onClick={() => navigate("verify")}
+                  >
+                    Verify Another Batch →
+                  </button>
+
+                </div>
+
+                <div className="history-card">
+
+                  <h2>{t.loginHistory}</h2>
+
+                  {loginHistory.map((item, index) => (
+
+                    <div className="history-item" key={index}>
+
+                      <div>
+                        <h4>Login Successful</h4>
+                        <small>{item.email}</small>
+                        <small>{item.date}</small>
+                      </div>
+
+                      <span>✓</span>
+
+                    </div>
+
+                  ))}
+
+                </div>
+
+              </div>
+
+              <div className="dashboard-actions">
+
+                <button
+                  className="primary-btn"
+                  onClick={() => navigate("verify")}
+                >
+                  Scan / Verify Honey
+                </button>
+
+                <button
+                  className="secondary-btn"
+                  onClick={() => navigate("report")}
+                >
+                  Report a Product
+                </button>
+
+                <button
+                  className="secondary-btn"
+                  onClick={() => navigate("reviews")}
+                >
+                  Rate Your Honey
+                </button>
+
+              </div>
+
+            </>
+
+          )}
+
+        </section>
+
+      )}
+
+      {/* REPORT PRODUCT */}
+
+      {page === "report" && (
+
+        <section className="section form-section">
+
+          <div className="section-heading">
+
+            <span className="eyebrow">CUSTOMER SUPPORT</span>
+
+            <h1>{t.reportTitle}</h1>
+
+            <p>{t.reportText}</p>
+
+          </div>
+
+          <div className="form-card">
+
+            <form onSubmit={submitReport}>
+
+              <label>Issue Category</label>
+
+              <select
+                value={reportType}
+                onChange={(e) => setReportType(e.target.value)}
+                required
+              >
+
+                <option value="">Select an issue</option>
+                <option>Suspected Adulteration</option>
+                <option>Damaged Packaging</option>
+                <option>Incorrect Batch Information</option>
+                <option>Unusual Taste or Smell</option>
+                <option>Expired Product</option>
+                <option>Other</option>
+
+              </select>
+
+              <label>Describe the Problem</label>
+
+              <textarea
+                placeholder="Explain the issue with your honey product..."
+                value={reportDescription}
+                onChange={(e) => setReportDescription(e.target.value)}
+                required
+              />
+
+              <button className="primary-btn full-btn">
+                {t.submit}
+              </button>
+
+            </form>
+
+          </div>
+
+        </section>
+
+      )}
+
+      {/* REVIEWS */}
+
+      {page === "reviews" && (
+
+        <section className="section form-section">
+
+          <div className="section-heading">
+
+            <span className="eyebrow">CONSUMER FEEDBACK</span>
+
+            <h1>{t.reviewTitle}</h1>
+
+            <p>{t.reviewText}</p>
+
+          </div>
+
+          <div className="form-card">
+
+            <form onSubmit={submitReview}>
+
+              <label>Your Rating</label>
+
+              <div className="rating-stars">
+
+                {[1, 2, 3, 4, 5].map(star => (
+
+                  <button
+                    type="button"
+                    key={star}
+                    onClick={() => setRating(star)}
+                    className={star <= rating ? "star selected" : "star"}
+                  >
+                    ★
+                  </button>
+
+                ))}
+
+              </div>
+
+              <label>{t.review}</label>
+
+              <textarea
+                placeholder="Tell us about your experience..."
+                value={reviewText}
+                onChange={(e) => setReviewText(e.target.value)}
+                required
+              />
+
+              <button className="primary-btn full-btn">
+                {t.submitReview}
+              </button>
+
+            </form>
+
+          </div>
+
+          <h2 className="subheading">Customer Reviews</h2>
+
+          <div className="review-grid">
+
+            {reviews.length === 0 ? (
+
+              <p>No reviews yet. Be the first to review!</p>
+
+            ) : (
+
+              reviews.map((item, index) => (
+
+                <div className="review-card" key={index}>
+
+                  <h3>{item.name}</h3>
+
+                  <div className="review-stars">
+                    {"★".repeat(item.rating)}
+                  </div>
+
+                  <p>{item.text}</p>
+
+                  <small>{item.date}</small>
+
+                </div>
+
+              ))
+
+            )}
+
+          </div>
+
+        </section>
+
+      )}
+
+      {/* HOW IT WORKS */}
+
+      {page === "how" && (
+
+        <section className="section how-section">
+
+          <div className="section-heading">
+
+            <span className="eyebrow">SIMPLE • TRANSPARENT • TRUSTED</span>
+
+            <h1>{t.steps}</h1>
+
+            <p>
+              Follow these simple steps to verify the
+              authenticity and journey of your honey.
+            </p>
+
+          </div>
+
+          <div className="steps-grid">
+
+            {[
+              {
+                number: "01",
+                title: "Create Your Account",
+                text: "Register using your name and email address to access your consumer dashboard."
+              },
+              {
+                number: "02",
+                title: "Find Your QR Code",
+                text: "Locate the QR code printed on your honey jar."
+              },
+              {
+                number: "03",
+                title: "Scan or Enter Batch ID",
+                text: "Use your camera to scan the QR code or manually enter the batch ID."
+              },
+              {
+                number: "04",
+                title: "Verify Your Honey",
+                text: "View the honey's origin, beekeeper details, quality information and journey."
+              },
+              {
+                number: "05",
+                title: "Explore Graphical Insights",
+                text: "Understand temperature, humidity, weight and other available quality readings."
+              },
+              {
+                number: "06",
+                title: "Share Your Experience",
+                text: "Rate your honey, leave a review or report any product-related issue."
+              }
+            ].map(step => (
+
+              <div className="step-card" key={step.number}>
+
+                <span>{step.number}</span>
+
+                <h3>{step.title}</h3>
+
+                <p>{step.text}</p>
+
+              </div>
+
+            ))}
+
+          </div>
+
+          <div className="cta-section">
+
+            <h2>Ready to discover your honey's journey?</h2>
+
+            <button
+              className="primary-btn"
+              onClick={() => navigate("verify")}
+            >
+              Start Verification →
+            </button>
+
+          </div>
+
+        </section>
+
+      )}
+
+      {/* FOOTER */}
+
+      <footer className="footer">
+
+        <div className="footer-brand">
+          <h2>HONEYCHAIN</h2>
+
+          <p>
+            Connecting beekeepers and consumers
+            through transparent honey traceability.
+          </p>
+        </div>
+
+        <div className="footer-links">
+
+          <h3>Quick Links</h3>
+
+          <button onClick={() => navigate("home")}>Home</button>
+          <button onClick={() => navigate("beekeeper")}>Beekeeper</button>
+          <button onClick={() => navigate("verify")}>Verify Honey</button>
+          <button onClick={() => navigate("how")}>How It Works</button>
+
+        </div>
+
+        <div className="footer-links">
+
+          <h3>Consumer Services</h3>
+
+          <button onClick={() => navigate("dashboard")}>Dashboard</button>
+          <button onClick={() => navigate("report")}>Report Product</button>
+          <button onClick={() => navigate("reviews")}>Reviews</button>
+
+        </div>
+
+        <div className="footer-bottom">
+          © 2026 Honey Chain. Smart Honey Traceability System.
+        </div>
+
+      </footer>
+
+    </div>
+
+  );
+}
+
+export default App;

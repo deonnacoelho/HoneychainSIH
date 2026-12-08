@@ -1,0 +1,124 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap');
+
+:root {
+
+  font-family: 'DM Sans', sans-serif;
+
+  color: #30251d;
+
+  background: #faf8f3;
+
+  font-synthesis: none;
+
+  text-rendering: optimizeLegibility;
+
+  -webkit-font-smoothing: antialiased;
+
+  --background: #faf8f3;
+
+  --surface: #ffffff;
+
+  --input: #ffffff;
+
+  --text: #30251d;
+
+  --muted: #82796f;
+
+  --brown: #57351f;
+
+  --gold: #b98239;
+
+  --gold-light: #f4ead9;
+
+  --border: #e9e1d5;
+
+  --shadow: #5c402010;
+
+  --footer: #392619;
+}
+
+[data-theme="dark"] {
+
+  --background: #171512;
+
+  --surface: #24201b;
+
+  --input: #302a23;
+
+  --text: #eee4d7;
+
+  --muted: #b2a494;
+
+  --brown: #e7c18b;
+
+  --gold: #d9a75c;
+
+  --gold-light: #382d20;
+
+  --border: #40372c;
+
+  --shadow: #00000030;
+
+  --footer: #110e0b;
+
+}
+
+* {
+
+  margin: 0;
+
+  padding: 0;
+
+  box-sizing: border-box;
+
+}
+
+body {
+
+  margin: 0;
+
+  min-width: 320px;
+
+  min-height: 100vh;
+
+}
+
+button,
+input,
+textarea,
+select {
+
+  font: inherit;
+
+}
+
+button {
+
+  -webkit-tap-highlight-color: transparent;
+
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+
+  outline: 2px solid var(--gold);
+
+  outline-offset: 2px;
+
+}
+
+img {
+
+  max-width: 100%;
+
+}
+
+::selection {
+
+  background: #d8b47c;
+
+  color: #30251d;
+
+}
